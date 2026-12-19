@@ -1,0 +1,24 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: [self-hosted, deploy]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync files
+        run: rsync -a --inplace --exclude .git ./ "$DEPLOY_PATH/"
+      - name: Start
+        run: flock /home/pi/runner-work/.deploy.lock bash -c 'cd "$DEPLOY_PATH" && docker compose up -d --remove-orphans'
+      - name: Healthcheck
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS http://172.17.0.1:8100/health && exit 0
+            sleep 2
+          done
+          exit 1

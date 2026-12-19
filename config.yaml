@@ -1,0 +1,74 @@
+# FileBrowser Quantum configuration. The OIDC client secret comes from FILEBROWSER_OIDC_CLIENT_SECRET in the environment.
+http:
+  port: 80
+  # Caddy terminates TLS and reaches the container over the Docker bridge; only that range may set forwarded headers.
+  trustProxyHeaders: true
+  trustedProxies:
+    - 172.16.0.0/12
+
+server:
+  database:
+    path: /data/database.sqlite
+  cacheDir: /cache
+  sources:
+    - path: /files
+      name: Files
+      config:
+        defaultEnabled: true
+        defaultPermissions: &read-write
+          view: true
+          download: true
+          modify: true
+          create: true
+          delete: true
+          configured: true
+
+    - path: /media
+      name: Media
+      config:
+        defaultEnabled: true
+        defaultPermissions: *read-write
+
+    - path: /certprepper/inbox
+      name: CertPrepper Inbox
+      config:
+        defaultEnabled: true
+        defaultPermissions: *read-write
+
+    - path: /certprepper/questions
+      name: CertPrepper Bank
+      config:
+        defaultEnabled: true
+        readOnly: true
+        defaultPermissions: &read-only
+          view: true
+          download: true
+          modify: false
+          create: false
+          delete: false
+          configured: true
+
+    - path: /backups/postgres
+      name: Postgres Backups
+      config:
+        defaultEnabled: true
+        readOnly: true
+        defaultPermissions: *read-only
+
+auth:
+  methods:
+    password:
+      enabled: false
+    oidc:
+      enabled: true
+      clientId: quantum
+      issuerUrl: https://auth.hilberer.dev/application/o/quantum/
+      scopes: openid email profile groups
+      userIdentifier: preferred_username
+      adminGroup: homelab-admins
+      userGroups:
+        - homelab-admins
+      groupsClaim: groups
+
+frontend:
+  name: Quantum

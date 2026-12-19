@@ -1,0 +1,32 @@
+# FileBrowser Quantum file server. State stays in the checkout; the sources map the homelab folders into the container.
+services:
+  quantum:
+    image: ghcr.io/gtsteffaniak/filebrowser:2.1.0-stable@sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf
+    container_name: quantum
+    user: "${QUANTUM_UID:-1000}:${QUANTUM_GID:-1000}"
+    init: true
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      FILEBROWSER_CONFIG: /config/config.yaml
+      FILEBROWSER_OIDC_CLIENT_SECRET: ${QUANTUM_CLIENT_SECRET:?set QUANTUM_CLIENT_SECRET in .env}
+    ports:
+      # Only reachable from Caddy through the host gateway, not directly from the LAN.
+      - "${QUANTUM_BIND:-172.17.0.1}:${QUANTUM_PORT:-8100}:80"
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./data:/data
+      - ${FILES_DIR:-/mnt/bulk/files}:/files
+      - ${MEDIA_DIR:-/mnt/bulk/media}:/media
+      - ${CERTPREPPER_INBOX_DIR:-/home/pi/CredPrepper/ingest/inbox}:/certprepper/inbox
+      - ${CERTPREPPER_QUESTIONS_DIR:-/home/pi/CredPrepper/exam_questions}:/certprepper/questions:ro
+      - ${POSTGRES_BACKUP_DIR:-/mnt/bulk/backups/postgres}:/backups/postgres:ro
+      - ${QUANTUM_CACHE_DIR:-/mnt/bulk/quantum/cache}:/cache
+    extra_hosts:
+      - "auth.hilberer.dev:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
