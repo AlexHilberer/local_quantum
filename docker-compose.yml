@@ -19,7 +19,6 @@ services:
       - ${FILES_DIR:-/mnt/bulk/files}:/files
       - ${MEDIA_DIR:-/mnt/bulk/media}:/media
       - ${CERTPREPPER_INBOX_DIR:-/home/pi/CredPrepper/ingest/inbox}:/certprepper/inbox
-      - ${CERTPREPPER_QUESTIONS_DIR:-/home/pi/CredPrepper/exam_questions}:/certprepper/questions:ro
       - ${POSTGRES_BACKUP_DIR:-/mnt/bulk/backups/postgres}:/backups/postgres:ro
       - ${QUANTUM_CACHE_DIR:-/mnt/bulk/quantum/cache}:/cache
     extra_hosts:

@@ -35,25 +35,18 @@ server:
         defaultEnabled: true
         defaultPermissions: *read-write
 
-    - path: /certprepper/questions
-      name: CertPrepper Bank
+    - path: /backups/postgres
+      name: Postgres Backups
       config:
         defaultEnabled: true
         readOnly: true
-        defaultPermissions: &read-only
+        defaultPermissions:
           view: true
           download: true
           modify: false
           create: false
           delete: false
           configured: true
-
-    - path: /backups/postgres
-      name: Postgres Backups
-      config:
-        defaultEnabled: true
-        readOnly: true
-        defaultPermissions: *read-only
 
 auth:
   methods:

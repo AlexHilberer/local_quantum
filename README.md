@@ -17,10 +17,11 @@ Each entry in the UI is a source with its own container path. The container path
 | `Files` | `/files` | `/mnt/bulk/files` | read-write: general file space for personal files, for later use |
 | `Media` | `/media` | `/mnt/bulk/media` | read-write: `music`, `movies`, `tvshows`, the same folders Jellyfin serves as `/media/...` |
 | `CertPrepper Inbox` | `/certprepper/inbox` | `/home/pi/CredPrepper/ingest/inbox` | read-write: drop zone for new CertPrepper question packages (ingested daily at 03:00 by `CredPrepper/ingest/run.sh`) |
-| `CertPrepper Bank` | `/certprepper/questions` | `/home/pi/CredPrepper/exam_questions` | read-only: question bank source packages |
 | `Postgres Backups` | `/backups/postgres` | `/mnt/bulk/backups/postgres` | read-only: nightly dumps of the central PostgreSQL |
 
-Each source has `defaultEnabled: true`, so the allow-listed SSO users get all of them on first sign-in and on every restart. Writable sources grant view, download, modify, create and delete; the read-only sources are also `readOnly: true` in the source config and mount read-only in the container.
+Each source has `defaultEnabled: true`, so the allow-listed SSO users get all of them on first sign-in and on every restart. Writable sources grant view, download, modify, create and delete; the read-only source is also `readOnly: true` in the source config and mounted read-only in the container.
+
+The CertPrepper question bank itself lives in PostgreSQL, not in files; `exam_questions/` is only the import drop folder and is not exposed here. Use the CertPrepper app to browse the bank.
 
 Nothing else from the host is mounted. In particular `/home/pi` is not exposed (it holds `.env` files, `.ssh` and the homelab credentials), and neither is the Jellyfin config (it holds the SSO client secret). To add another path, add a volume in `docker-compose.yml`, a source in `config.yaml`, and document it here.
 
@@ -91,5 +92,5 @@ curl -s https://auth.hilberer.dev/application/o/quantum/.well-known/openid-confi
 
 - Media changes made in the UI are immediately visible to Jellyfin; the media folders are shared read-write on purpose. Jellyfin scans them on its own schedule.
 - The CertPrepper inbox is shared read-write; `CredPrepper/ingest/run.sh` ignores entries whose name starts with a dot, so upload a package under a hidden name and rename it when complete.
-- Backups and the CertPrepper bank are read-only in both the app config and the mount.
+- Postgres backups are read-only in both the app config and the mount.
 - The preview cache can be cleared safely while the container is stopped; it rebuilds on demand.
