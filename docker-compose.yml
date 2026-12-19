@@ -21,6 +21,17 @@ services:
       - ${CERTPREPPER_INBOX_DIR:-/home/pi/CredPrepper/ingest/inbox}:/certprepper/inbox
       - ${POSTGRES_BACKUP_DIR:-/mnt/bulk/backups/postgres}:/backups/postgres:ro
       - ${QUANTUM_CACHE_DIR:-/mnt/bulk/quantum/cache}:/cache
+      # Read-only views into data owned by other services (named volumes, no host paths).
+      - type: volume
+        source: certprepper_blobs
+        target: /certprepper/pdf
+        read_only: true
+        volume:
+          subpath: exports
+      - type: volume
+        source: expense-tracker_receipts
+        target: /expenses/receipts
+        read_only: true
     extra_hosts:
       - "auth.hilberer.dev:host-gateway"
     healthcheck:
@@ -29,3 +40,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+volumes:
+  certprepper_blobs:
+    external: true
+    name: certprepper_blobs
+  expense-tracker_receipts:
+    external: true
+    name: expense-tracker_receipts

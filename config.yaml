@@ -35,18 +35,36 @@ server:
         defaultEnabled: true
         defaultPermissions: *read-write
 
-    - path: /backups/postgres
-      name: Postgres Backups
+    - path: /certprepper/pdf
+      name: CertPrepper PDFs
       config:
         defaultEnabled: true
         readOnly: true
-        defaultPermissions:
+        defaultPermissions: &read-only
           view: true
           download: true
           modify: false
           create: false
           delete: false
           configured: true
+
+    - path: /expenses/receipts
+      name: Expense Receipts
+      config:
+        defaultEnabled: true
+        readOnly: true
+        defaultPermissions: *read-only
+        rules:
+          # Only the original receipt files; the derived thumbnails and page images stay hidden.
+          - folderName: thumbs
+          - folderName: pages
+
+    - path: /backups/postgres
+      name: Postgres Backups
+      config:
+        defaultEnabled: true
+        readOnly: true
+        defaultPermissions: *read-only
 
 auth:
   methods:

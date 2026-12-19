@@ -17,13 +17,37 @@ Each entry in the UI is a source with its own container path. The container path
 | `Files` | `/files` | `/mnt/bulk/files` | read-write: general file space for personal files, for later use |
 | `Media` | `/media` | `/mnt/bulk/media` | read-write: `music`, `movies`, `tvshows`, the same folders Jellyfin serves as `/media/...` |
 | `CertPrepper Inbox` | `/certprepper/inbox` | `/home/pi/CredPrepper/ingest/inbox` | read-write: drop zone for new CertPrepper question packages (ingested daily at 03:00 by `CredPrepper/ingest/run.sh`) |
+| `CertPrepper PDFs` | `/certprepper/pdf` | volume `certprepper_blobs`, subpath `exports` | read-only: exam PDFs exported from CertPrepper |
+| `Expense Receipts` | `/expenses/receipts` | volume `expense-tracker_receipts` | read-only: uploaded receipt images and PDFs; the derived `thumbs/` and `pages/` folders are hidden by source rules |
 | `Postgres Backups` | `/backups/postgres` | `/mnt/bulk/backups/postgres` | read-only: nightly dumps of the central PostgreSQL |
 
-Each source has `defaultEnabled: true`, so the allow-listed SSO users get all of them on first sign-in and on every restart. Writable sources grant view, download, modify, create and delete; the read-only source is also `readOnly: true` in the source config and mounted read-only in the container.
+Each source has `defaultEnabled: true`, so the allow-listed SSO users get all of them on first sign-in and on every restart. Writable sources grant view, download, modify, create and delete; the read-only sources are also `readOnly: true` in the source config and mounted read-only in the container.
 
-The CertPrepper question bank itself lives in PostgreSQL, not in files; `exam_questions/` is only the import drop folder and is not exposed here. Use the CertPrepper app to browse the bank.
+`CertPrepper PDFs` and `Expense Receipts` mount the named Docker volumes of the other services instead of host paths, so the compose file does not depend on the Docker volume directory layout. Both are mounted read-only; Quantum never writes into them.
+
+The CertPrepper question bank itself lives in PostgreSQL, not in files; `exam_questions/` is only the import drop folder and is not exposed here. Use the CertPrepper app to browse the bank. The `exports` folder is empty until CertPrepper generates PDFs from the UI.
 
 Nothing else from the host is mounted. In particular `/home/pi` is not exposed (it holds `.env` files, `.ssh` and the homelab credentials), and neither is the Jellyfin config (it holds the SSO client secret). To add another path, add a volume in `docker-compose.yml`, a source in `config.yaml`, and document it here.
+
+### Sidebar layout
+
+The sources are grouped under headings in the sidebar (a `divider` link renders as a text label). Subfolders of a source are separate links to that source with a subpath:
+
+```
+Files
+Media
+  Movies
+  TV Shows
+  Music
+CertPrepper
+  Inbox
+  PDFs
+Archive
+  Expense Receipts
+  Postgres Backups
+```
+
+Sidebar links are per-user app state in `data/database.sqlite`, not part of `config.yaml`: each user can edit them under Settings → Profile, and an admin can define defaults under Settings → User management → sidebar link defaults.
 
 ### Storage
 
@@ -34,6 +58,7 @@ Nothing else from the host is mounted. In particular `/home/pi` is not exposed (
 | Preview cache | `/mnt/bulk/quantum/cache` | HDD |
 | Files, media, backups | `/mnt/bulk/files`, `/mnt/bulk/media`, `/mnt/bulk/backups` | HDD |
 | CertPrepper inbox and bank | `/home/pi/CredPrepper/ingest/inbox`, `/home/pi/CredPrepper/exam_questions` | SD card |
+| CertPrepper PDFs, expense receipts | volumes `certprepper_blobs` (`exports/`), `expense-tracker_receipts` | HDD |
 
 ## Single sign-on (authentik)
 
@@ -93,4 +118,5 @@ curl -s https://auth.hilberer.dev/application/o/quantum/.well-known/openid-confi
 - Media changes made in the UI are immediately visible to Jellyfin; the media folders are shared read-write on purpose. Jellyfin scans them on its own schedule.
 - The CertPrepper inbox is shared read-write; `CredPrepper/ingest/run.sh` ignores entries whose name starts with a dot, so upload a package under a hidden name and rename it when complete.
 - Postgres backups are read-only in both the app config and the mount.
+- `CertPrepper PDFs` and `Expense Receipts` are mounted read-only from the other services' named volumes; deleting or renaming files there is not possible from Quantum.
 - The preview cache can be cleared safely while the container is stopped; it rebuilds on demand.
