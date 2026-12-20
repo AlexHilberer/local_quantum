@@ -17,7 +17,7 @@ Each entry in the UI is a source with its own container path. The container path
 | `Files` | `/files` | `/mnt/bulk/files` | read-write: general file space for personal files, for later use |
 | `Media` | `/media` | `/mnt/bulk/media` | read-write: `music`, `movies`, `tvshows`, the same folders Jellyfin serves as `/media/...` |
 | `CertPrepper Inbox` | `/certprepper/inbox` | `/home/pi/CredPrepper/ingest/inbox` | read-write: drop zone for new CertPrepper question packages (ingested daily at 03:00 by `CredPrepper/ingest/run.sh`) |
-| `CertPrepper PDFs` | `/certprepper/pdf` | volume `certprepper_blobs`, subpath `exports` | read-only: exam PDFs exported from CertPrepper |
+| `CertPrepper PDFs` | `/certprepper/pdf` | volume `certprepper_blobs`, subpath `exports` | read-only: exam PDFs exported from CertPrepper; the `.meta` sidecars are hidden by a source rule |
 | `Expense Receipts` | `/expenses/receipts` | volume `expense-tracker_receipts` | read-only: uploaded receipt images and PDFs; the derived `thumbs/` and `pages/` folders are hidden by source rules |
 | `Postgres Backups` | `/backups/postgres` | `/mnt/bulk/backups/postgres` | read-only: nightly dumps of the central PostgreSQL |
 
@@ -25,7 +25,7 @@ Each source has `defaultEnabled: true`, so the allow-listed SSO users get all of
 
 `CertPrepper PDFs` and `Expense Receipts` mount the named Docker volumes of the other services instead of host paths, so the compose file does not depend on the Docker volume directory layout. Both are mounted read-only; Quantum never writes into them.
 
-The CertPrepper question bank itself lives in PostgreSQL, not in files; `exam_questions/` is only the import drop folder and is not exposed here. Use the CertPrepper app to browse the bank. The `exports` folder is empty until CertPrepper generates PDFs from the UI.
+The CertPrepper question bank itself lives in PostgreSQL, not in files; `exam_questions/` is only the import drop folder and is not exposed here. Use the CertPrepper app to browse the bank. The `exports` folder fills from CertPrepper's PDF export (on request in the app, and every Sunday at 05:00 from `local-cronn` via `python -m app.weekly`).
 
 Nothing else from the host is mounted. In particular `/home/pi` is not exposed (it holds `.env` files, `.ssh` and the homelab credentials), and neither is the Jellyfin config (it holds the SSO client secret). To add another path, add a volume in `docker-compose.yml`, a source in `config.yaml`, and document it here.
 

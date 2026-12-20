@@ -47,6 +47,9 @@ server:
           create: false
           delete: false
           configured: true
+        rules:
+          # Each PDF has a small .meta sidecar next to it; keep the listing to the PDFs.
+          - fileEndsWith: ".meta"
 
     - path: /expenses/receipts
       name: Expense Receipts
