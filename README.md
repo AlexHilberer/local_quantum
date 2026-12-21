@@ -15,7 +15,7 @@ Each entry in the UI is a source with its own container path. The container path
 | Source in the UI | Container path | Host path | Access |
 |------------------|----------------|-----------|--------|
 | `Files` | `/files` | `/mnt/bulk/files` | read-write: general file space for personal files, for later use |
-| `Media` | `/media` | `/mnt/bulk/media` | read-write: `music`, `movies`, `tvshows`, the same folders Jellyfin serves as `/media/...` |
+| `Media` | `/media` | `/mnt/bulk/media` | read-write: the `music` folder, which Jellyfin serves as its music library |
 | `CertPrepper Inbox` | `/certprepper/inbox` | `/home/pi/CredPrepper/ingest/inbox` | read-write: drop zone for new CertPrepper question packages (ingested daily at 03:00 by `CredPrepper/ingest/run.sh`) |
 | `CertPrepper PDFs` | `/certprepper/pdf` | volume `certprepper_blobs`, subpath `exports` | read-only: exam PDFs exported from CertPrepper; the `.meta` sidecars are hidden by a source rule |
 | `Expense Receipts` | `/expenses/receipts` | volume `expense-tracker_receipts` | read-only: uploaded receipt images and PDFs; the derived `thumbs/` and `pages/` folders are hidden by source rules |
@@ -36,8 +36,6 @@ The sources are grouped under headings in the sidebar (a `divider` link renders 
 ```
 Files
 Media
-  Movies
-  TV Shows
   Music
 CertPrepper
   Inbox
@@ -115,7 +113,7 @@ curl -s https://auth.hilberer.dev/application/o/quantum/.well-known/openid-confi
 
 ## Notes
 
-- Media changes made in the UI are immediately visible to Jellyfin; the media folders are shared read-write on purpose. Jellyfin scans them on its own schedule.
+- Changes made in the UI are visible to Jellyfin right away; the media folder is shared read-write on purpose. Jellyfin rescans it on its own schedule.
 - The CertPrepper inbox is shared read-write; `CredPrepper/ingest/run.sh` ignores entries whose name starts with a dot, so upload a package under a hidden name and rename it when complete.
 - Postgres backups are read-only in both the app config and the mount.
 - `CertPrepper PDFs` and `Expense Receipts` are mounted read-only from the other services' named volumes; deleting or renaming files there is not possible from Quantum.
